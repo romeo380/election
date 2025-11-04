@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voter Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body, html {margin:0; padding:0; min-height:100vh; font-family:'Poppins',sans-serif; background: linear-gradient(135deg, #6ea9e7, #3cf2a7);}
+#orgHeaderRow {margin-top:18px; display:flex; align-items:center; justify-content:center;}
+#orgLogoShow {display:none; height:50px; max-width:120px; border-radius:13px; box-shadow:1px 2px 14px #b5dff5; object-fit:contain; background:#fff; border:2px solid #c7e3fa; margin-right:16px;}
+#orgHeader {font-size:1.7rem; font-weight:900; letter-spacing:0.02em; transition:color 0.3s; line-height:50px;}
+.container { margin: 100px auto 0 auto; max-width: 520px; background:rgba(0,0,0,0.11); padding: 38px 32px 45px 32px; border-radius: 13px; box-shadow: 0 9px 32px #3cf2a960; text-align: center;}
+h1 { font-weight: 700; margin-bottom: 17px;}
+.section { background: rgba(255,255,255,0.13); border-radius: 12px; box-shadow: 0 2px 8px #3073572a; margin-top: 16px; padding: 24px;}
+label { font-weight: 600; color: #297266;}
+select, input[type="radio"] { margin: 13px 7px 13px 0;}
+.c-btn { background:#12a770; border:none; padding:12px 34px; color:#fff; font-size: 1.08rem; border-radius: 28px; font-weight: 600; cursor: pointer; margin-top:10px;}
+.c-btn:disabled { background: #7eeec4; color: #304e41; cursor: not-allowed;}
+.msg { color: #ffe; margin-top: 16px; font-weight:600;}
+</style>
+</head>
+<body>
+<div id="orgHeaderRow">
+  <img id="orgLogoShow" src="" alt="Logo" />
+  <span id="orgHeader"></span>
+</div>
+<div class="container">
+  <h1>Welcome, Voter</h1>
+  <div class="section">
+    <form id="voteForm">
+      <div>
+        <label for="electionSelect">Select Election:</label><br>
+        <select id="electionSelect"></select>
+      </div>
+      <div id="candidateOptions"></div>
+      <button type="submit" class="c-btn">Submit Vote</button>
+    </form>
+    <div class="msg" id="voteMsg"></div>
+  </div>
+</div>
+<script>
+(function() {
+  let org = JSON.parse(localStorage.getItem("orgSettings")) || {};
+  let instName = org.name ? org.name : "";
+  let logo = org.logo ? org.logo : "";
+  let color = org.color ? org.color : "#174283";
+  document.getElementById('orgHeader').textContent = instName;
+  document.getElementById('orgHeader').style.color = color;
+  const logoImg = document.getElementById('orgLogoShow');
+  if(logo) {
+    logoImg.src = logo;
+    logoImg.style.display = "";
+    logoImg.onclick = function() { window.open(logo, "_blank"); };
+    logoImg.style.cursor = "pointer";
+  } else {
+    logoImg.style.display = "none";
+    logoImg.onclick = null;
+    logoImg.style.cursor = "";
+  }
+})();
+
+const elections = JSON.parse(localStorage.getItem("electionData")) || [];
+const candidates = JSON.parse(localStorage.getItem("candidateData")) || [];
+const electionSelect = document.getElementById('electionSelect');
+elections.forEach(e => {
+  let opt = document.createElement('option');
+  opt.value = e.id;
+  opt.textContent = e.name;
+  electionSelect.appendChild(opt);
+});
+function updateCandidateOptions() {
+  const eid = electionSelect.value;
+  const cands = candidates.filter(c => c.electionID === eid);
+  const container = document.getElementById('candidateOptions');
+  container.innerHTML = cands.length ? '<div style="margin-bottom:7px;font-weight:600;">Select Candidate:</div>' : '';
+  cands.forEach((c, idx) => {
+    container.innerHTML += `<label><input type="radio" name="candidate" value="${c.name}|${c.designation}"> ${c.name} (${c.designation})</label><br>`;
+  });
+}
+electionSelect.onchange = updateCandidateOptions;
+updateCandidateOptions();
+const voterID = sessionStorage.getItem('voterID');
+document.getElementById('voteForm').onsubmit = function(e) {
+  e.preventDefault();
+  const eid = electionSelect.value;
+  if (!eid) return;
+  if (sessionStorage.getItem('voted_'+eid+'_'+voterID)) {
+    document.getElementById('voteMsg').textContent = "You have already voted in this election!";
+    this.querySelector('button').disabled = true;
+    return;
+  }
+  let cand = document.querySelector('input[name="candidate"]:checked');
+  if (!cand) {
+    document.getElementById('voteMsg').textContent = "Please select a candidate to vote.";
+    return;
+  }
+  sessionStorage.setItem('voted_'+eid+'_'+voterID, cand.value);
+  document.getElementById('voteMsg').textContent = "Vote submitted successfully! Thank you for voting. You will be logged out in 3 seconds.";
+  this.querySelector('button').disabled = true;
+  setTimeout(function() {
+    sessionStorage.removeItem('voterID');
+    window.location.href = 'login.html';
+  }, 3000);
+};
+function checkVoted() {
+  const eid = electionSelect.value;
+  if (sessionStorage.getItem('voted_'+eid+'_'+voterID)) {
+    document.getElementById('voteMsg').textContent = "You have already voted in this election!";
+    document.querySelector('.c-btn').disabled = true;
+  } else {
+    document.getElementById('voteMsg').textContent = "";
+    document.querySelector('.c-btn').disabled = false;
+  }
+}
+electionSelect.onchange = function() { updateCandidateOptions(); checkVoted(); };
+checkVoted();
+</script>
+</body>
+</html>

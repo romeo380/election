@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin Panel - Voting Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<style>
+body, html { margin:0; padding:0; min-height:100vh; font-family:'Poppins',sans-serif;
+  background: linear-gradient(135deg,#4a90e2,#50e3c2); color:#fff;}
+#orgHeaderRow {margin-top:18px; display:flex; align-items:center; justify-content:center;}
+#orgLogoShow {display:none; height:50px; max-width:120px; border-radius:13px; box-shadow:1px 2px 14px #b5dff5; object-fit:contain; background:#fff; border:2px solid #c7e3fa; margin-right:16px;}
+#orgHeader {font-size:1.7rem; font-weight:900; letter-spacing:0.02em; transition:color 0.3s; line-height:50px;}
+.navbar { width:100%; background:rgba(34,43,69,0.82); display:flex; align-items:center; justify-content:space-between; padding:14px 36px; box-shadow:0 4px 16px rgba(0,0,0,0.13); position:fixed; top:0; left:0; z-index:10;}
+.nav-logo { font-size: 1.5rem; font-weight: 700; }
+.nav-links { display:flex; gap:20px;}
+.nav-link { color:#fff; text-decoration:none; font-size:1.07rem; padding:8px 22px; border-radius:25px; font-weight:500;}
+.nav-link.active, .nav-link:hover { background:#ff6f61; color:#fffbe7;}
+.flex-main { display:flex; margin-top:112px; }
+.sidebar { width:225px; min-width:78px; background:rgba(34,43,69,0.95); height:calc(100vh - 112px); display:flex; flex-direction:column; justify-content:space-between; padding-top:24px; position:sticky; top:112px; transition: width 0.32s; border-top-right-radius:13px; border-bottom-right-radius:13px; z-index:9; }
+.sidebar.closed { width:65px; min-width:65px;}
+.sidebar-toggle { background:#364877; color:#fff; border:none; padding:12px; font-size:1.35rem; border-radius:10px; width:42px; height:42px; cursor:pointer; margin:0 0 35px 16px; transition:background 0.2s;}
+.sidebar-toggle:active { background:#2f3a53;}
+.sidebar ul { list-style:none; padding:0;}
+.sidebar ul li { margin-bottom:22px;}
+.sidebar ul li a { color:#fff; text-decoration:none; font-weight:600; font-size:1.14rem; display:flex; align-items:center; gap:10px; padding-left:22px; transition:color 0.19s;}
+.sidebar.closed ul li a span { display:none;}
+.sidebar ul li.active a, .sidebar ul li a:hover { color:#27d5cd;}
+.sidebar-footer { width:100%; padding:24px 0 13px 0; box-sizing:border-box; display:flex; justify-content:center; }
+.logout-btn-side { background-color:#ff6f61; border:none; padding:10px 35px; font-size:1.11rem; color:#fff; border-radius:22px; cursor:pointer; font-weight:600;}
+.logout-btn-side:hover { background:#ff3b26;}
+.content-wrap { flex:1; padding:0; }
+.section { display:none; margin-top:34px; background:rgba(255,255,255,0.14); padding:32px 20px 18px 20px; border-radius:12px; max-width:780px; margin-left:auto; margin-right:auto; box-shadow:0 2px 8px #b8e4e0;}
+.section.active { display:block; }
+.section h2 { margin-top:0; color:#061a2c; font-size:1.34rem; margin-bottom:16px; font-weight:600;}
+.input-row { display:flex; justify-content:center; align-items:center; gap:10px; margin-bottom:18px; flex-wrap:wrap;}
+.input-row input, .input-row select { padding:8px 12px; font-size:1rem; border-radius:6px; border:none; outline:none; min-width:120px; background:#f6f8fb; color:#24364b; font-family:inherit;}
+.input-row button { background-color:#57c563; color:#fff; font-weight:600; border:none; border-radius:20px; padding:7px 23px; font-size:1.03rem; cursor:pointer;}
+.input-row button:hover { background-color:#369931; transform:scale(1.06);}
+table { width:100%; max-width:720px; margin:auto; border-radius:5px; box-shadow:0 1px 6px #afe0cb; background:#fffdf9; border-collapse:collapse;}
+th, td { border:1px solid #b7e6bb; padding:8px 13px; font-size:0.97rem; color:#22431c; background:#eafded;}
+th { background:#b1ffce; color:#087146; font-weight:600;}
+.delete-btn { background:#ff5454; border:none; color:#fff; border-radius:14px; font-weight:700; font-size:0.9rem; padding:5px 15px; cursor:pointer;}
+.delete-btn:hover { background:#b80000; transform:scale(1.07);}
+.import-label { font-weight:600;}
+.export-btn { background-color:#57e8dc; color:#15636a; border:none; padding:8px 22px; font-size:1rem;
+  border-radius:18px; cursor:pointer; font-weight:600; margin-left:8px;}
+.export-btn:hover { background:#34cfc7;}
+#voterStatus { font-size:0.92rem; color:#fe9; margin-left: 10px; font-weight:600;}
+@media (max-width:780px) {
+  .flex-main{flex-direction:column;}
+  .sidebar{position:relative;top:auto;min-width:0;width:100%;height:auto;border-radius:0;}
+  .sidebar.closed{min-width:0;width:68px;}
+  .sidebar-footer { padding: 12px 0 15px 0;}
+}
+</style>
+</head>
+<body>
+<div id="orgHeaderRow">
+  <img id="orgLogoShow" src="" alt="Logo" />
+  <span id="orgHeader"></span>
+</div>
+<div class="navbar">
+  <div class="nav-logo">Voting Portal</div>
+  <div class="nav-links">
+    <a class="nav-link" href="dashboard.html">Dashboard</a>
+    <a class="nav-link active" href="admin_panel.html">Admin Panel</a>
+  </div>
+</div>
+<div class="flex-main">
+  <nav class="sidebar" id="leftPanel">
+    <div>
+      <button class="sidebar-toggle" onclick="toggleSidebar()" title="Open/Close">&#9776;</button>
+      <ul>
+        <li class="active" id="navElection"><a href="javascript:void(0)" onclick="showSection('election')">&#128197; <span>Election Management</span></a></li>
+        <li id="navCandidate"><a href="javascript:void(0)" onclick="showSection('candidate')">&#128101; <span>Candidate Management</span></a></li>
+        <li id="navVoter"><a href="javascript:void(0)" onclick="showSection('voter')">&#128100; <span>Voter List</span></a></li>
+        <li id="navSettings"><a href="javascript:void(0)" onclick="showSection('settings')">&#9881;&#65039; <span>Settings</span></a></li>
+      </ul>
+    </div>
+    <div class="sidebar-footer">
+      <button class="logout-btn-side" onclick="window.location='login.html'">
+        Logout
+      </button>
+    </div>
+  </nav>
+  <div class="content-wrap">
+    <!-- ELECTION MANAGEMENT -->
+    <div class="section active" id="sectionElection">
+      <h2>Election Management</h2>
+      <div class="input-row">
+        <input type="text" id="electionID" placeholder="ID" />
+        <input type="text" id="electionName" placeholder="Election Name" />
+        <input type="text" id="electionStatus" placeholder="Status" />
+        <input type="date" id="electionDate" />
+        <button onclick="addElection()">Add Election</button>
+      </div>
+      <table id="electionTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody><!-- dynamically filled --></tbody>
+      </table>
+    </div>
+
+    <!-- CANDIDATE MANAGEMENT -->
+    <div class="section" id="sectionCandidate">
+      <h2>Candidates/Nominees Management</h2>
+      <div class="input-row">
+        <select id="candidateElectionID"></select>
+        <input type="text" id="candidateName" placeholder="Candidate Name" />
+        <input type="text" id="candidateDesignation" placeholder="Designation" />
+        <button onclick="addCandidate()">Add Candidate</button>
+      </div>
+      <table id="candidateTable">
+        <thead>
+          <tr>
+            <th>Election ID</th>
+            <th>Candidate Name</th>
+            <th>Designation</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody><!-- dynamically filled --></tbody>
+      </table>
+    </div>
+
+    <!-- VOTER LIST MANAGEMENT -->
+    <div class="section" id="sectionVoter">
+      <h2>Voter List Management</h2>
+      <div class="input-row">
+        <input type="text" id="voterName" placeholder="Name" />
+        <input type="text" id="voterClass" placeholder="Class" />
+        <input type="text" id="voterColor" placeholder="House Color" />
+        <button onclick="addVoter()">Add Voter</button>
+      </div>
+      <div class="input-row" style="margin-bottom:10px;">
+        <label class="import-label" for="voterExcel">Import Excel/CSV:</label>
+        <input type="file" id="voterExcel" accept=".xlsx,.xls,.csv" />
+        <span id="voterStatus"></span>
+        <button class="export-btn" onclick="exportVoters()">Export to Excel</button>
+        <button class="export-btn" style="background:#ffa65a;color:#6c2e03;margin-left:8px" onclick="addSampleVoters()">Add Sample</button>
+      </div>
+      <table id="voterTable">
+        <thead>
+          <tr>
+            <th>UID</th>
+            <th>Name</th>
+            <th>Class</th>
+            <th>House Color</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody><!-- dynamically filled --></tbody>
+      </table>
+    </div>
+
+    <!-- SETTINGS SECTION -->
+    <div class="section" id="sectionSettings">
+      <h2>Settings</h2>
+      <div style="max-width:420px; margin:auto; text-align:left; margin-top:18px;">
+        <label for="orgName"><strong>Institution Name:</strong></label>
+        <input type="text" id="orgName" placeholder="e.g. ABC High School" style="width:92%; margin-top:9px;" />
+        <br/><br/>
+        <label for="orgLogo"><strong>Logo (JPEG, JPG, PNG):</strong></label>
+        <input type="file" id="orgLogo" accept="image/png,image/jpeg,image/jpg" style="margin-top:7px;" />
+        <img id="orgLogoPreview" src="" style="display:none; margin:18px 0 8px 0; max-width:140px; max-height:80px; border:1.5px solid #6ec3f7; background:#fff; border-radius:13px; object-fit:contain;" alt="Logo Preview" />
+        <br/><br/>
+        <label for="orgFontColor"><strong>Header Font Color:</strong></label>
+        <input type="color" id="orgFontColor" style="margin-top:3px; width:44px; height:34px; border:none; cursor:pointer;" />
+        <div style="margin-top:18px;">
+          <button onclick="saveOrgSettings()" style="background:#57c563; color:#fff; padding:8px 38px; border:none; border-radius:18px; font-weight:600; font-size:1rem; cursor:pointer;">Save Settings</button>
+          <span id="orgSaveStatus" style="color:#ffe268; font-weight:600; margin-left:16px;"></span>
+        </div>
+        <div style="margin-top:22px;font-size:1.13rem;color:#1b375b;">
+          <strong>Current Institution Name:</strong><br>
+          <span id="orgSummary"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function toggleSidebar() { document.getElementById('leftPanel').classList.toggle('closed'); }
+function showSection(section) {
+  document.getElementById('sectionElection').classList.toggle('active', section==='election');
+  document.getElementById('sectionCandidate').classList.toggle('active', section==='candidate');
+  document.getElementById('sectionVoter').classList.toggle('active', section==='voter');
+  document.getElementById('sectionSettings').classList.toggle('active', section==='settings');
+  document.getElementById('navElection').classList.toggle('active', section==='election');
+  document.getElementById('navCandidate').classList.toggle('active', section==='candidate');
+  document.getElementById('navVoter').classList.toggle('active', section==='voter');
+  document.getElementById('navSettings').classList.toggle('active', section==='settings');
+}
+let electionData = JSON.parse(localStorage.getItem("electionData")) || [
+  {id:'test001', name:'General Election', status:'Upcoming', date:'2025-11-10'},
+  {id:'test002', name:'Student Council', status:'Completed', date:'2025-09-15'},
+  {id:'test003', name:'Local Polls', status:'Active', date:'2025-11-01'},
+  {id:'test004', name:'Budget Vote', status:'Upcoming', date:'2025-11-20'},
+  {id:'test005', name:'Project Election', status:'Completed', date:'2025-10-05'}
+];
+let candidateData = JSON.parse(localStorage.getItem("candidateData")) || [
+  {electionID:'test001', name:'John Doe', designation:'President'},
+  {electionID:'test002', name:'Jane Smith', designation:'Vice President'}
+];
+function saveData() {
+  localStorage.setItem("electionData", JSON.stringify(electionData));
+  localStorage.setItem("candidateData", JSON.stringify(candidateData));
+  localStorage.setItem("voterData", JSON.stringify(voterData));
+}
+function updateElectionTable() {
+  const tbody = document.getElementById('electionTable').getElementsByTagName('tbody')[0];
+  tbody.innerHTML = "";
+  electionData.forEach((el, idx) => {
+    const tr = document.createElement('tr');
+    ['id', 'name', 'status', 'date'].forEach(key => {
+      const td = document.createElement('td');
+      td.textContent = el[key] || '';
+      tr.appendChild(td);
+    });
+    const tdAction = document.createElement('td');
+    const delBtn = document.createElement('button');
+    delBtn.textContent = "Delete";
+    delBtn.className = "delete-btn";
+    delBtn.onclick = () => {
+      electionData.splice(idx, 1);
+      for (let i = candidateData.length-1; i >= 0; --i) {
+        if (candidateData[i].electionID === el.id) candidateData.splice(i, 1);
+      }
+      saveData();
+      updateElectionOptions();
+      updateElectionTable();
+      updateCandidateTable();
+    };
+    tdAction.appendChild(delBtn);
+    tr.appendChild(tdAction);
+    tbody.appendChild(tr);
+  });
+  updateElectionOptions();
+  saveData();
+}
+function addElection() {
+  const id = document.getElementById('electionID').value.trim();
+  const name = document.getElementById('electionName').value.trim();
+  const status = document.getElementById('electionStatus').value.trim();
+  const date = document.getElementById('electionDate').value;
+  if (id && name && status && date) {
+    electionData.push({id, name, status, date});
+    document.getElementById('electionID').value = "";
+    document.getElementById('electionName').value = "";
+    document.getElementById('electionStatus').value = "";
+    document.getElementById('electionDate').value = "";
+    updateElectionTable();
+    updateElectionOptions();
+    saveData();
+  }
+}
+function updateElectionOptions() {
+  const select = document.getElementById('candidateElectionID');
+  select.innerHTML = "";
+  electionData.forEach(e => {
+    let opt = document.createElement('option');
+    opt.value = e.id;
+    opt.textContent = e.id + ' - ' + e.name;
+    select.appendChild(opt);
+  });
+  if (!select.value && select.options.length) select.value = select.options[0].value;
+}
+function updateCandidateTable() {
+  const tbody = document.getElementById('candidateTable').getElementsByTagName('tbody')[0];
+  tbody.innerHTML = "";
+  candidateData.forEach((c, idx) => {
+    const tr = document.createElement('tr');
+    [c.electionID, c.name, c.designation].forEach(txt => {
+      const td = document.createElement('td');
+      td.textContent = txt;
+      tr.appendChild(td);
+    });
+    const tdAction = document.createElement('td');
+    const delBtn = document.createElement('button');
+    delBtn.textContent = "Delete";
+    delBtn.className = "delete-btn";
+    delBtn.onclick = () => {
+      candidateData.splice(idx, 1);
+      updateCandidateTable();
+      saveData();
+    };
+    tdAction.appendChild(delBtn);
+    tr.appendChild(tdAction);
+    tbody.appendChild(tr);
+  });
+  saveData();
+}
+function addCandidate() {
+  const electionID = document.getElementById('candidateElectionID').value;
+  const name = document.getElementById('candidateName').value.trim();
+  const designation = document.getElementById('candidateDesignation').value.trim();
+  if (electionID && name && designation) {
+    candidateData.push({electionID, name, designation});
+    document.getElementById('candidateName').value = "";
+    document.getElementById('candidateDesignation').value = "";
+    updateCandidateTable();
+    saveData();
+  }
+}
+let voterData = JSON.parse(localStorage.getItem("voterData")) || [
+  {uid: "V001", name: "Alice", class: "10A", color: "Red"},
+  {uid: "V002", name: "Bob", class: "9B", color: "Green"},
+  {uid: "V003", name: "Carol", class: "10C", color: "Blue"}
+];
+function generateUID(n) {
+  return "V" + n.toString().padStart(3,"0");
+}
+function updateVoterTable() {
+  const tbody = document.getElementById('voterTable').getElementsByTagName('tbody')[0];
+  tbody.innerHTML = "";
+  voterData.forEach((v, idx) => {
+    const tr = document.createElement('tr');
+    [v.uid, v.name, v.class, v.color].forEach(txt => {
+      const td = document.createElement('td');
+      td.textContent = txt;
+      tr.appendChild(td);
+    });
+    const tdAction = document.createElement('td');
+    const delBtn = document.createElement('button');
+    delBtn.textContent = "Delete";
+    delBtn.className = "delete-btn";
+    delBtn.onclick = () => {
+      voterData.splice(idx, 1);
+      updateVoterTable();
+      saveData();
+    };
+    tdAction.appendChild(delBtn);
+    tr.appendChild(tdAction);
+    tbody.appendChild(tr);
+  });
+  saveData();
+}
+function addVoter() {
+  const name = document.getElementById('voterName').value.trim();
+  const vclass = document.getElementById('voterClass').value.trim();
+  const color = document.getElementById('voterColor').value.trim();
+  if(name && vclass && color) {
+    const uid = generateUID(voterData.length + 1);
+    voterData.push({uid, name, class: vclass, color});
+    document.getElementById('voterName').value = "";
+    document.getElementById('voterClass').value = "";
+    document.getElementById('voterColor').value = "";
+    updateVoterTable();
+    saveData();
+  }
+}
+function addSampleVoters() {
+  voterData = [
+    {uid: "V001", name: "Alice", class: "10A", color: "Red"},
+    {uid: "V002", name: "Bob", class: "9B", color: "Green"},
+    {uid: "V003", name: "Carol", class: "10C", color: "Blue"},
+    {uid: "V004", name: "Dave", class: "8A", color: "Yellow"},
+    {uid: "V005", name: "Eve", class: "7B", color: "Violet"}
+  ];
+  updateVoterTable();
+  saveData();
+  document.getElementById('voterStatus').textContent = "Sample voters loaded!";
+  setTimeout(()=>{document.getElementById('voterStatus').textContent="";},1500);
+}
+document.getElementById('voterExcel').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, {type:'array'});
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    let rows = XLSX.utils.sheet_to_json(sheet, {header:1});
+    if (rows.length < 2) return;
+    let header = rows[0].map(h => h ? h.toString().toLowerCase().trim() : "");
+    let nameCol = header.indexOf("name");
+    let classCol = header.indexOf("class");
+    let colorCol = header.indexOf("house color") >= 0 ? header.indexOf("house color") : header.indexOf("color");
+    voterData = [];
+    for (let i=1; i<rows.length; ++i) {
+      let row = rows[i];
+      let name = (row[nameCol] || '').toString().trim();
+      let vclass = (row[classCol] || '').toString().trim();
+      let color = (row[colorCol] || '').toString().trim();
+      let uid = generateUID(i);
+      if (name && vclass && color) voterData.push({uid, name, class: vclass, color});
+    }
+    updateVoterTable();
+    saveData();
+    document.getElementById('voterStatus').textContent = "Import successful!";
+    setTimeout(()=>{document.getElementById('voterStatus').textContent="";},1600);
+  };
+  reader.readAsArrayBuffer(file);
+});
+function exportVoters() {
+  let data = [["UID","Name","Class","House Color"]];
+  voterData.forEach(v => data.push([v.uid, v.name, v.class, v.color]));
+  let ws = XLSX.utils.aoa_to_sheet(data);
+  let wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Voters");
+  XLSX.writeFile(wb, "voter_list.xlsx");
+}
+// SETTINGS LOGIC with logo and color
+function saveOrgSettings() {
+  let name = document.getElementById('orgName').value.trim();
+  let logo = localStorage.getItem("orgLogo") || "";
+  let color = document.getElementById('orgFontColor').value || "#174283";
+  let orgSettings = { name, logo, color };
+  localStorage.setItem("orgSettings", JSON.stringify(orgSettings));
+  showOrgSummary();
+  setHeader();
+  document.getElementById('orgSaveStatus').textContent = "Saved!";
+  setTimeout(()=>{document.getElementById('orgSaveStatus').textContent="";}, 1600);
+}
+function showOrgSummary() {
+  let org = JSON.parse(localStorage.getItem("orgSettings")) || {};
+  let text = org.name || "<em>Not set</em>";
+  document.getElementById('orgSummary').innerHTML = text;
+  if(org.logo) {
+    document.getElementById('orgLogoPreview').src = org.logo;
+    document.getElementById('orgLogoPreview').style.display = "";
+  } else {
+    document.getElementById('orgLogoPreview').style.display = "none";
+  }
+  if(org.name) document.getElementById('orgName').value = org.name;
+  if(org.color) document.getElementById('orgFontColor').value = org.color;
+}
+document.getElementById('orgLogo').addEventListener('change', function() {
+  let file = this.files[0];
+  if(!file) return;
+  if(!file.type.startsWith("image/")) {
+    alert("Please choose a valid image (JPEG, JPG, PNG)!");
+    return;
+  }
+  let reader = new FileReader();
+  reader.onload = function(e) {
+    localStorage.setItem("orgLogo", e.target.result);
+    document.getElementById('orgLogoPreview').src = e.target.result;
+    document.getElementById('orgLogoPreview').style.display = "";
+  };
+  reader.readAsDataURL(file);
+});
+document.addEventListener('DOMContentLoaded', function() {
+  showOrgSummary();
+  setHeader();
+});
+function setHeader() {
+  let org = JSON.parse(localStorage.getItem("orgSettings")) || {};
+  document.getElementById('orgHeader').textContent = org.name ? org.name : "";
+  document.getElementById('orgHeader').style.color = org.color ? org.color : "#174283";
+  let logoImg = document.getElementById('orgLogoShow');
+  if(logoImg && org.logo) {
+    logoImg.src = org.logo;
+    logoImg.style.display = "";
+    logoImg.onclick = function() { window.open(org.logo, "_blank"); };
+    logoImg.style.cursor = "pointer";
+  } else if(logoImg) {
+    logoImg.style.display = "none";
+    logoImg.onclick = null; logoImg.style.cursor = "";
+  }
+}
+setHeader();
+updateElectionTable();
+updateCandidateTable();
+updateVoterTable();
+</script>
+</body>
+</html>

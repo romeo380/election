@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Login - Voting Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body, html {margin: 0; padding: 0; min-height: 100vh; font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #4a90e2, #50e3c2);}
+#orgHeaderRow {margin-top:18px; display:flex; align-items:center; justify-content:center;}
+#orgLogoShow {display:none; height:50px; max-width:120px; border-radius:13px; box-shadow:1px 2px 14px #b5dff5; object-fit:contain; background:#fff; border:2px solid #c7e3fa; margin-right:16px;}
+#orgHeader {font-size:1.7rem; font-weight:900; letter-spacing:0.02em; transition:color 0.3s; line-height:50px;}
+.login-container { background: rgba(255,255,255,0.13); border-radius: 15px; padding: 38px 60px; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.25); max-width: 400px; width: 100%; margin: 40px auto 0 auto;}
+h2 { margin-bottom: 24px; font-size: 2rem; font-weight: 600;}
+.tab-header { display: flex; justify-content: center; gap: 18px; margin-bottom: 20px;}
+.tab { cursor: pointer; padding: 8px 36px; font-weight: 600; font-size: 1rem; color: #347fff; background: #eaf6fc; border-radius: 14px 14px 0 0; border: 1px solid #b2ecff; border-bottom: none; }
+.tab.active, .tab:hover { background: #fff; color: #133a58; border-bottom: 2px solid #4a90e2; }
+form { display: flex; flex-direction: column; gap: 11px;}
+input[type="text"], input[type="password"] { padding: 12px; border: none; border-radius: 8px; font-size: 1rem; background: rgba(255,255,255,0.90); color: #333; margin-bottom: 7px;}
+button[type="submit"] { background-color: #ff6f61; border: none; padding: 14px 0; font-size: 1.13rem; color: #fff; border-radius: 40px; cursor: pointer; font-weight: 600;}
+button[type="submit"]:hover { background: #ff3b26;}
+.error-message { color: #ffdede; background: rgba(255,59,38,0.22); padding: 8px 5px 6px 5px; border-radius: 6px; margin-bottom: 8px; font-weight: 600; font-size: 1rem;}
+</style>
+</head>
+<body>
+<div id="orgHeaderRow">
+  <img id="orgLogoShow" src="" alt="Logo" />
+  <span id="orgHeader"></span>
+</div>
+<div class="login-container">
+  <h2>Login to Voting Portal</h2>
+  <div class="tab-header">
+    <div class="tab active" id="adminTab" onclick="showTab('admin')">Admin Login</div>
+    <div class="tab" id="voterTab" onclick="showTab('voter')">Voter Login (UID)</div>
+  </div>
+  <div id="errorMsg" class="error-message"></div>
+  <form id="adminLoginForm">
+    <input type="text" id="adminUsername" placeholder="Admin Username" autocomplete="username" required />
+    <input type="password" id="adminPassword" placeholder="Password" autocomplete="current-password" required />
+    <button type="submit">Login as Admin</button>
+  </form>
+  <form id="voterLoginForm" style="display:none;">
+    <input type="text" id="voterUID" placeholder="Voter UID (e.g., V001)" autocomplete="username" required />
+    <button type="submit">Login as Voter</button>
+  </form>
+</div>
+<script>
+(function() {
+  let org = JSON.parse(localStorage.getItem("orgSettings")) || {};
+  let instName = org.name ? org.name : "";
+  let logo = org.logo ? org.logo : "";
+  let color = org.color ? org.color : "#174283";
+  document.getElementById('orgHeader').textContent = instName;
+  document.getElementById('orgHeader').style.color = color;
+  const logoImg = document.getElementById('orgLogoShow');
+  if(logo) {
+    logoImg.src = logo;
+    logoImg.style.display = "";
+    logoImg.onclick = function() { window.open(logo, "_blank"); };
+    logoImg.style.cursor = "pointer";
+  } else {
+    logoImg.style.display = "none";
+    logoImg.onclick = null;
+    logoImg.style.cursor = "";
+  }
+})();
+function showTab(type) {
+  document.getElementById('adminTab').classList.toggle('active', type==='admin');
+  document.getElementById('voterTab').classList.toggle('active', type==='voter');
+  document.getElementById('adminLoginForm').style.display = type==='admin' ? 'flex' : 'none';
+  document.getElementById('voterLoginForm').style.display = type==='voter' ? 'flex' : 'none';
+  document.getElementById('errorMsg').textContent = '';
+}
+document.getElementById('adminLoginForm').addEventListener('submit', function(event) {
+  event.preventDefault();
+  const username = document.getElementById('adminUsername').value.trim();
+  const password = document.getElementById('adminPassword').value;
+  if(username === 'admin' && password === 'admin123') {
+    window.location.href = 'dashboard.html';
+  } else {
+    document.getElementById('errorMsg').textContent = "Invalid admin credentials!";
+  }
+});
+document.getElementById('voterLoginForm').addEventListener('submit', function(event) {
+  event.preventDefault();
+  const uid = document.getElementById('voterUID').value.trim().toUpperCase();
+  const voterData = JSON.parse(localStorage.getItem('voterData')) || [];
+  const found = voterData.some(v => v.uid === uid);
+  if(found) {
+    sessionStorage.setItem('voterID', uid);
+    window.location.href = 'voter_dashboard.html';
+  } else {
+    document.getElementById('errorMsg').textContent = "Invalid Voter UID!";
+  }
+});
+showTab('admin');
+</script>
+</body>
+</html>
